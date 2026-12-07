@@ -5,4 +5,6 @@ import com.orrienn.flight_booking.model.Passenger;
 
 public interface PassengerRepository extends JpaRepository<Passenger, Long> {
     
+    boolean existsByEmail(String email);
+
 }
