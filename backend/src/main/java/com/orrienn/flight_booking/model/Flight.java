@@ -44,6 +44,10 @@ public class Flight {
         return flightNumber;
     }
 
+    public void setFlightNumber(int flightNumber) {
+        this.flightNumber = flightNumber;
+    }
+
     public String getDepartureLocation() {
         return departureLocation;
     }
