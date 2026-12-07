@@ -1,0 +1,36 @@
+package com.orrienn.flight_booking.service;
+
+import java.util.List;
+import org.springframework.stereotype.Service;
+import com.orrienn.flight_booking.dto.PassengerResponse;
+import com.orrienn.flight_booking.exception.PassengerNotFoundException;
+import com.orrienn.flight_booking.model.Passenger;
+import com.orrienn.flight_booking.repository.PassengerRepository;
+
+
+@Service
+public class PassengerService {
+
+    private final PassengerRepository passengerRepository;
+
+    public PassengerService(PassengerRepository passengerRepository) {
+        this.passengerRepository = passengerRepository;
+    }
+
+    public List<PassengerResponse> getAll() {
+        return passengerRepository.findAll()
+                .stream()
+                .map(passenger -> PassengerResponse.from(passenger))
+                .toList();
+    }
+
+    Passenger getPassengerEntity(Long passengerId) {
+        return passengerRepository.findById(passengerId)
+                .orElseThrow(() -> new PassengerNotFoundException(passengerId));
+    }
+
+    public PassengerResponse getById(Long passengerId) {
+        return PassengerResponse.from(getPassengerEntity(passengerId));
+    }
+
+}
