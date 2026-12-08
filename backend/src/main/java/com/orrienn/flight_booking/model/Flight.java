@@ -12,7 +12,7 @@ public class Flight {
     private Long flightId;
 
     @Column(unique = true, nullable = false)
-    private int flightNumber;
+    private String flightNumber;
 
     @Column(nullable = false)
     private String departureLocation;
@@ -36,15 +36,33 @@ public class Flight {
     protected Flight() {
     }
 
+    public Flight(
+        String flightNumber, 
+        String departureLocation, 
+        String arrivalLocation, 
+        LocalDateTime departureTime, 
+        int durationMinutes,
+        int seatCount,
+        FlightType flightType
+    ) {
+        this.flightNumber = flightNumber;
+        this.departureLocation = departureLocation;
+        this.arrivalLocation = arrivalLocation;
+        this.departureTime = departureTime;
+        this.durationMinutes = durationMinutes;
+        this.seatCount = seatCount;
+        this.flightType = flightType;
+    }
+
     public Long getFlightId() {
         return flightId;
     }
 
-    public int getFlightNumber() {
+    public String getFlightNumber() {
         return flightNumber;
     }
 
-    public void setFlightNumber(int flightNumber) {
+    public void setFlightNumber(String flightNumber) {
         this.flightNumber = flightNumber;
     }
 

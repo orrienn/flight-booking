@@ -5,4 +5,6 @@ import com.orrienn.flight_booking.model.Flight;
 
 public interface FlightRepository extends JpaRepository<Flight, Long> {
     
+    boolean existsByFlightNumber(String flightNumber);
+
 }
