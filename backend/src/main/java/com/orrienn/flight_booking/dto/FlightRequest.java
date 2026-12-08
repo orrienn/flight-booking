@@ -22,11 +22,13 @@ public record FlightRequest (
     @Future
     LocalDateTime departureTime,
 
+    @NotNull
     @Positive
-    int durationMinutes,
+    Integer durationMinutes,
 
+    @NotNull
     @Positive
-    int seatCount,
+    Integer seatCount,
 
     @NotNull
     FlightType flightType
