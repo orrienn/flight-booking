@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "bookings")
+@Table(name = "bookings", uniqueConstraints = {@UniqueConstraint(columnNames = {"flight_id", "chosen_seat"})})
 public class Booking {
 
     @Id
@@ -12,7 +12,7 @@ public class Booking {
     private Long bookingId;
 
     @Column(unique = true, nullable = false)
-    private Long bookingNumber;
+    private String bookingNumber;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "flight_id")
@@ -28,15 +28,22 @@ public class Booking {
     protected Booking() {
     }
 
+    public Booking(String bookingNumber, Flight flight, Passenger passenger, int chosenSeat) {
+        this.bookingNumber = bookingNumber;
+        this.flight = flight;
+        this.passenger = passenger;
+        this.chosenSeat = chosenSeat;
+    }
+
     public Long getBookingId() {
         return this.bookingId;
     }
 
-    public Long getBookingNumber() {
+    public String getBookingNumber() {
         return this.bookingNumber;
     }
 
-    public void setBookingNumber(Long bookingNumber) {
+    public void setBookingNumber(String bookingNumber) {
         this.bookingNumber = bookingNumber;
     }
 
