@@ -1,0 +1,88 @@
+package com.orrienn.flight_booking.service;
+
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.orrienn.flight_booking.dto.BookingRequest;
+import com.orrienn.flight_booking.dto.BookingResponse;
+import com.orrienn.flight_booking.exception.BookingNotFoundException;
+import com.orrienn.flight_booking.exception.ChosenSeatExceedsCapacityException;
+import com.orrienn.flight_booking.exception.FlightHasAlreadyDepartedException;
+import com.orrienn.flight_booking.exception.SeatAlreadyBookedException;
+import com.orrienn.flight_booking.model.Booking;
+import com.orrienn.flight_booking.model.Flight;
+import com.orrienn.flight_booking.model.Passenger;
+import com.orrienn.flight_booking.repository.BookingRepository;
+
+@Service
+public class BookingService {
+    
+    private final BookingRepository bookingRepository;
+    private final PassengerService passengerService;
+    private final FlightService flightService;
+    private static final SecureRandom random = new SecureRandom();
+    private static final String alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+
+    public BookingService(
+        BookingRepository bookingRepository, 
+        PassengerService passengerService,
+        FlightService flightService
+    ) {
+        this.bookingRepository = bookingRepository;
+        this.passengerService = passengerService;
+        this.flightService = flightService;
+    }
+
+    private String generateBookingNumber() {
+        
+        StringBuilder sb;
+        do {
+            sb = new StringBuilder(6);
+            for(int i = 0; i < 6; i++) {
+                sb.append(alphabet.charAt(random.nextInt(alphabet.length())));
+            }
+        }
+        while(bookingRepository.existsByBookingNumber(sb.toString()));
+        
+        return sb.toString();
+    }
+
+    public List<BookingResponse> getAll() {
+        return bookingRepository.findAll()
+                .stream()
+                .map(booking -> BookingResponse.from(booking))
+                .toList();
+    }
+
+    Booking getBookingEntity(Long bookingId) {
+        return bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new BookingNotFoundException(bookingId)); 
+    }
+
+    public BookingResponse getById(Long bookingId) {
+        return BookingResponse.from(getBookingEntity(bookingId));
+    }
+
+    public BookingResponse create(BookingRequest request) {
+        Flight flight = flightService.getFlightEntity(request.flightId());
+        Passenger passenger = passengerService.getPassengerEntity(request.passengerId());
+
+        if(flight.getDepartureTime().isBefore(LocalDateTime.now())) {
+            throw new FlightHasAlreadyDepartedException(flight.getFlightId());
+        }
+        if(request.chosenSeat() > flight.getSeatCount()) {
+            throw new ChosenSeatExceedsCapacityException(request.chosenSeat(), flight.getSeatCount());
+        }
+        if(bookingRepository.existsByFlightAndChosenSeat(flight, request.chosenSeat())) {
+            throw new SeatAlreadyBookedException(request.flightId(), request.chosenSeat());
+        }
+        
+        Booking booking = new Booking(generateBookingNumber(), flight, passenger, request.chosenSeat());
+        Booking saved = bookingRepository.save(booking);
+        return BookingResponse.from(saved);
+    }
+
+}

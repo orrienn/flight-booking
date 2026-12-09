@@ -11,5 +11,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     boolean existsByFlight(Flight flight);
     boolean existsByFlightAndChosenSeat(Flight flight, int chosenSeat);
     boolean existsByFlightAndChosenSeatGreaterThan(Flight flight, int newSeatCount);
+    boolean existsByBookingNumber(String bookingNumber);
 
 }
