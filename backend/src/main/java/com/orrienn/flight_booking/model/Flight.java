@@ -114,4 +114,8 @@ public class Flight {
         this.flightType = flightType;
     }
 
+    public boolean hasDeparted() {
+        return getDepartureTime().isBefore(LocalDateTime.now());
+    }
+
 }

@@ -1,7 +1,6 @@
 package com.orrienn.flight_booking.model;
 
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "bookings", uniqueConstraints = {@UniqueConstraint(columnNames = {"flight_id", "chosen_seat"})})
@@ -72,7 +71,7 @@ public class Booking {
     }
 
     public boolean isDeparted() {
-        return flight.getDepartureTime().isBefore(LocalDateTime.now());
+        return flight.hasDeparted();
     }
 
 }

@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.orrienn.flight_booking.dto.BookingRequest;
 import com.orrienn.flight_booking.dto.BookingResponse;
@@ -66,16 +67,20 @@ public class BookingService {
         return BookingResponse.from(getBookingEntity(bookingId));
     }
 
-    public BookingResponse create(BookingRequest request) {
-        Flight flight = flightService.getFlightEntity(request.flightId());
-        Passenger passenger = passengerService.getPassengerEntity(request.passengerId());
-
+    private void validateBooking(Flight flight, BookingRequest request) {
         if(flight.getDepartureTime().isBefore(LocalDateTime.now())) {
             throw new FlightHasAlreadyDepartedException(flight.getFlightId());
         }
         if(request.chosenSeat() > flight.getSeatCount()) {
             throw new ChosenSeatExceedsCapacityException(request.chosenSeat(), flight.getSeatCount());
         }
+    }
+
+    public BookingResponse create(BookingRequest request) {
+        Flight flight = flightService.getFlightEntity(request.flightId());
+        Passenger passenger = passengerService.getPassengerEntity(request.passengerId());
+
+        validateBooking(flight, request);
         if(bookingRepository.existsByFlightAndChosenSeat(flight, request.chosenSeat())) {
             throw new SeatAlreadyBookedException(request.flightId(), request.chosenSeat());
         }
@@ -83,6 +88,41 @@ public class BookingService {
         Booking booking = new Booking(generateBookingNumber(), flight, passenger, request.chosenSeat());
         Booking saved = bookingRepository.save(booking);
         return BookingResponse.from(saved);
+    }
+
+    @Transactional
+    public BookingResponse update(Long bookingId, BookingRequest request) {
+        Booking booking = getBookingEntity(bookingId);
+        Flight flight = flightService.getFlightEntity(request.flightId());
+        Passenger passenger = passengerService.getPassengerEntity(request.passengerId());
+        
+        if(booking.getFlight().hasDeparted()) {
+            throw new FlightHasAlreadyDepartedException(booking.getFlight().getFlightId());
+        }
+
+        validateBooking(flight, request);
+
+        if(bookingRepository.existsByFlightAndChosenSeatAndBookingIdNot(flight, request.chosenSeat(), booking.getBookingId())) {
+            throw new SeatAlreadyBookedException(request.flightId(), request.chosenSeat());
+        }
+        
+
+        booking.setPassenger(passenger);
+        booking.setFlight(flight);
+        booking.setChosenSeat(request.chosenSeat());
+
+        return BookingResponse.from(booking);
+    }
+
+    @Transactional
+    public void delete(Long bookingId) {
+        Booking booking = getBookingEntity(bookingId);
+
+        if(booking.getFlight().hasDeparted()) {
+            throw new FlightHasAlreadyDepartedException(booking.getFlight().getFlightId());
+        }
+
+        bookingRepository.delete(booking);
     }
 
 }
