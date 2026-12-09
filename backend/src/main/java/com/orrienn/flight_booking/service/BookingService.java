@@ -24,17 +24,20 @@ public class BookingService {
     private final BookingRepository bookingRepository;
     private final PassengerService passengerService;
     private final FlightService flightService;
+    private final EmailService emailService;
     private static final SecureRandom random = new SecureRandom();
     private static final String alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
     public BookingService(
         BookingRepository bookingRepository, 
         PassengerService passengerService,
-        FlightService flightService
+        FlightService flightService,
+        EmailService emailService
     ) {
         this.bookingRepository = bookingRepository;
         this.passengerService = passengerService;
         this.flightService = flightService;
+        this.emailService = emailService;
     }
 
     private String generateBookingNumber() {
@@ -87,6 +90,9 @@ public class BookingService {
         
         Booking booking = new Booking(generateBookingNumber(), flight, passenger, request.chosenSeat());
         Booking saved = bookingRepository.save(booking);
+
+        emailService.sendBookingConfirmation(saved);
+
         return BookingResponse.from(saved);
     }
 
