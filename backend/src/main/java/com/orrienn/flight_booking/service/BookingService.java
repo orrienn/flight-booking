@@ -25,8 +25,8 @@ public class BookingService {
     private final PassengerService passengerService;
     private final FlightService flightService;
     private final EmailService emailService;
-    private static final SecureRandom random = new SecureRandom();
-    private static final String alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
     public BookingService(
         BookingRepository bookingRepository, 
@@ -46,7 +46,7 @@ public class BookingService {
         do {
             sb = new StringBuilder(6);
             for(int i = 0; i < 6; i++) {
-                sb.append(alphabet.charAt(random.nextInt(alphabet.length())));
+                sb.append(ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length())));
             }
         }
         while(bookingRepository.existsByBookingNumber(sb.toString()));

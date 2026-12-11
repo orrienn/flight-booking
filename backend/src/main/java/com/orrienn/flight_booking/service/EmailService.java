@@ -17,6 +17,7 @@ import com.orrienn.flight_booking.model.Passenger;
 public class EmailService {
     
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
     private final JavaMailSender mailSender;
 
@@ -48,7 +49,7 @@ public class EmailService {
                 flight.getFlightNumber(),
                 flight.getDepartureLocation(),
                 flight.getArrivalLocation(),
-                flight.getDepartureTime().format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")),
+                flight.getDepartureTime().format(DATE_FORMAT),
                 booking.getChosenSeat()
             );
 
