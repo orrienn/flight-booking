@@ -1,6 +1,6 @@
 # Flight Booking
 
-A simple REST API for managing flights, passengers and bookings, built with Java Spring Boot.
+A REST API for managing flights, passengers and bookings, built with Java and Spring Boot.
 Supports full CRUD for all three resources, validates seat availability when booking and sends a confirmation email after a booking is created.
 
 ## Tech stack
