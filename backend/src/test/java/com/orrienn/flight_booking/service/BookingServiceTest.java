@@ -15,7 +15,9 @@ import static org.assertj.core.api.Assertions.*;
 
 import com.orrienn.flight_booking.dto.BookingRequest;
 import com.orrienn.flight_booking.dto.BookingResponse;
+import com.orrienn.flight_booking.exception.ChosenSeatExceedsCapacityException;
 import com.orrienn.flight_booking.exception.FlightHasAlreadyDepartedException;
+import com.orrienn.flight_booking.exception.SeatAlreadyBookedException;
 import com.orrienn.flight_booking.model.Booking;
 import com.orrienn.flight_booking.model.Flight;
 import com.orrienn.flight_booking.model.FlightType;
@@ -40,11 +42,15 @@ class BookingServiceTest {
     @InjectMocks
     private BookingService bookingService;
 
+    private Flight flightDepartingIn(int days) {
+        return new Flight("L1234", "Warszawa", "Londyn",
+            LocalDateTime.now().plusDays(days), 150, 180, FlightType.ONE_WAY);
+    }
+
     @Test
     void shouldCreateBookingAndSendEmail() {
 
-        Flight flight = new Flight("L1234", "Warszawa", "Londyn",
-                LocalDateTime.now().plusDays(10), 150, 180, FlightType.ONE_WAY);
+        Flight flight = flightDepartingIn(10);
         Passenger passenger = new Passenger("Jan", "Kowalski", "jan@example.com", "123456789");
         BookingRequest request = new BookingRequest(1L, 1L, 10);
 
@@ -65,8 +71,7 @@ class BookingServiceTest {
 
     @Test
     void shouldThrowWhenFlightHasAlreadyDeparted() {
-        Flight flight = new Flight("L1234", "Warszawa", "Londyn",
-                LocalDateTime.now().minusDays(10), 150, 180, FlightType.ONE_WAY);
+        Flight flight = flightDepartingIn(-10);
         Passenger passenger = new Passenger("Jan", "Kowalski", "jan@example.com", "123456789");
         BookingRequest request = new BookingRequest(1L, 1L, 10);
 
@@ -74,6 +79,36 @@ class BookingServiceTest {
         when(passengerService.getPassengerEntity(1L)).thenReturn(passenger);
 
         assertThatThrownBy(() -> bookingService.create(request)).isInstanceOf(FlightHasAlreadyDepartedException.class);
+        verify(bookingRepository, never()).save(any(Booking.class));
+        verify(emailService, never()).sendBookingConfirmation(any(Booking.class));
+    }
+
+    @Test
+    void shouldThrowWhenSeatExceedsCapacity() {
+        Flight flight = flightDepartingIn(10);
+        Passenger passenger = new Passenger("Jan", "Kowalski", "jan@example.com", "123456789");
+        BookingRequest request = new BookingRequest(1L, 1L, 200);
+
+        when(flightService.getFlightEntity(1L)).thenReturn(flight);
+        when(passengerService.getPassengerEntity(1L)).thenReturn(passenger);
+
+        assertThatThrownBy(() -> bookingService.create(request)).isInstanceOf(ChosenSeatExceedsCapacityException.class);
+        verify(bookingRepository, never()).save(any(Booking.class));
+        verify(emailService, never()).sendBookingConfirmation(any(Booking.class));
+    }
+
+    @Test
+    void shouldThrowWhenSeatAlreadyBooked() {
+        Flight flight = flightDepartingIn(10);
+        Passenger passenger = new Passenger("Jan", "Kowalski", "jan@example.com", "123456789");
+        BookingRequest request = new BookingRequest(1L, 1L, 10);
+
+        when(flightService.getFlightEntity(1L)).thenReturn(flight);
+        when(passengerService.getPassengerEntity(1L)).thenReturn(passenger);
+        when(bookingRepository.existsByFlightAndChosenSeat(flight, 10)).thenReturn(true);
+
+
+        assertThatThrownBy(() -> bookingService.create(request)).isInstanceOf(SeatAlreadyBookedException.class);
         verify(bookingRepository, never()).save(any(Booking.class));
         verify(emailService, never()).sendBookingConfirmation(any(Booking.class));
     }
