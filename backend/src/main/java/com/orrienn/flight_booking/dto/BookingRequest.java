@@ -5,14 +5,14 @@ import jakarta.validation.constraints.Positive;
 
 public record BookingRequest (
     
-    @NotNull
+    @NotNull(message = "is required")
     Long flightId,
 
-    @NotNull
+    @NotNull(message = "is required")
     Long passengerId,
 
-    @NotNull
-    @Positive
+    @NotNull(message = "is required")
+    @Positive(message = "must be greater than 0")
     Integer chosenSeat
 
 ) {

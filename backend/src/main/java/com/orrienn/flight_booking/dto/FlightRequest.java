@@ -6,31 +6,31 @@ import jakarta.validation.constraints.*;
 
 public record FlightRequest (
 
-    @NotBlank
-    @Size(max = 100)
+    @NotBlank(message = "must not be blank")
+    @Size(max = 100, message = "must be at most {max} characters")
     String flightNumber,
 
-    @NotBlank
-    @Size(max = 100)
+    @NotBlank(message = "must not be blank")
+    @Size(max = 100, message = "must be at most {max} characters")
     String departureLocation,
 
-    @NotBlank
-    @Size(max = 100)
+    @NotBlank(message = "must not be blank")
+    @Size(max = 100, message = "must be at most {max} characters")
     String arrivalLocation,
 
-    @NotNull
-    @Future
+    @NotNull(message = "is required")
+    @Future(message = "must be in the future")
     LocalDateTime departureTime,
 
-    @NotNull
-    @Positive
+    @NotNull(message = "is required")
+    @Positive(message = "must be greater than 0")
     Integer durationMinutes,
 
-    @NotNull
-    @Positive
+    @NotNull(message = "is required")
+    @Positive(message = "must be greater than 0")
     Integer seatCount,
 
-    @NotNull
+    @NotNull(message = "is required")
     FlightType flightType
 ) {
 

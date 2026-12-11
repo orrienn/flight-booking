@@ -11,46 +11,74 @@ Supports full CRUD for all three resources, validates seat availability when boo
 - Spring Mail + Mailpit (local SMTP server)
 - springdoc-openapi (Swagger UI)
 - JUnit 5, Mockito, AssertJ
-
-## Requirements
-
-- Java 17 or newer
-- Docker (optional, only needed to see confirmation emails)
-
-Maven does not need to be installed, the project includes the Maven Wrapper.
+- Docker, Docker Compose
 
 ## How to run
 
-### 1. (Optional) Start a local mail server
+### Option A: Docker Compose (recommended)
 
-The application sends confirmation emails via SMTP. For local development it uses Mailpit, a fake SMTP server that catches all emails and shows them in a web UI:
+Requires only Docker. Starts the application together with Mailpit, a local mail server that catches confirmation emails:
 
 ```bash
-docker run -d --name mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit
+docker compose up --build
 ```
 
-Emails can then be viewed at http://localhost:8025.
+The first build takes a few minutes, because Maven downloads all dependencies inside the container.
 
-The application also works without Mailpit. Bookings are still created, and the failed email is only logged.
+### Option B: Locally with Maven
 
-### 2. Start the application
+Requires Java 17 or newer. Maven does not need to be installed, the project includes the Maven Wrapper.
 
 ```bash
 cd backend
 ./mvnw spring-boot:run
 ```
 
-The API is available at http://localhost:8080.
+To see confirmation emails, start Mailpit separately:
 
-### Database
+```bash
+docker run -d --name mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit
+```
 
-The application uses an in-memory H2 database, so **all data is lost on restart**.
-The database can be inspected in the H2 console at http://localhost:8080/h2-console:
+The application also works without Mailpit. Bookings are still created, and the failed email is only logged.
 
-- JDBC URL: `jdbc:h2:mem:flightdb`
-- User: `sa`, password: empty
+### Useful URLs
+
+| What | URL |
+|---|---|
+| REST API | http://localhost:8080/api |
+| Swagger UI (interactive API docs) | http://localhost:8080/swagger-ui.html |
+| Mailpit (received emails) | http://localhost:8025 |
+| H2 console | http://localhost:8080/h2-console |
+
+H2 console login: JDBC URL `jdbc:h2:mem:flightdb`, user `sa`, empty password.
+
+### Database and demo data
+
+The application uses an in-memory H2 database, so **all data is reset on every restart**.
+On startup it is filled with demo data:
+
+| Flights | Passengers | Bookings |
+|---|---|---|
+| 1 – L1234 Warszawa → Londyn | 1 – Jan Kowalski | DEMO01 – flight 1, seat 12, Jan Kowalski |
+| 2 – L4004 Warszawa → Barcelona | 2 – Anna Nowak | DEMO02 – flight 1, seat 13, Anna Nowak |
+| 3 – L7777 Oslo → Warszawa | 3 – Piotr Wiśniewski | DEMO03 – flight 2, seat 7, Piotr Wiśniewski |
+
+Flight departure times are set relative to the application start, so they are always in the future.
 
 ## API endpoints
+
+### Flights
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/flights` | List all flights |
+| GET | `/api/flights/{id}` | Get flight by id |
+| POST | `/api/flights` | Create flight |
+| PUT | `/api/flights/{id}` | Update flight |
+| DELETE | `/api/flights/{id}` | Delete flight (only without bookings) |
+
+### Passengers
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -58,15 +86,15 @@ The database can be inspected in the H2 console at http://localhost:8080/h2-cons
 | GET | `/api/passengers/{id}` | Get passenger by id |
 | POST | `/api/passengers` | Create passenger |
 | PUT | `/api/passengers/{id}` | Update passenger |
-| DELETE | `/api/passengers/{id}` | Delete passenger |
-| GET | `/api/flights` | List all flights |
-| GET | `/api/flights/{id}` | Get flight by id |
-| POST | `/api/flights` | Create flight |
-| PUT | `/api/flights/{id}` | Update flight |
-| DELETE | `/api/flights/{id}` | Delete flight |
+| DELETE | `/api/passengers/{id}` | Delete passenger (only without bookings) |
+
+### Bookings
+
+| Method | Endpoint | Description |
+|---|---|---|
 | GET | `/api/bookings` | List all bookings |
 | GET | `/api/bookings/{id}` | Get booking by id |
-| POST | `/api/bookings` | Create booking (sends confirmation email) |
+| POST | `/api/bookings` | Create booking and send confirmation email |
 | PUT | `/api/bookings/{id}` | Update booking |
 | DELETE | `/api/bookings/{id}` | Cancel booking |
 
@@ -94,6 +122,26 @@ Validation errors include details for each invalid field:
 
 ## Example requests
 
+All endpoints can also be tried directly in Swagger UI.
+
+Book seat 5 on flight 3 for passenger 1 (a confirmation email appears in Mailpit):
+```bash
+curl -X POST localhost:8080/api/bookings -H "Content-Type: application/json" -d '{
+  "flightId": 3,
+  "passengerId": 1,
+  "chosenSeat": 5
+}'
+```
+
+Try to book an already taken seat (returns 409):
+```bash
+curl -X POST localhost:8080/api/bookings -H "Content-Type: application/json" -d '{
+  "flightId": 1,
+  "passengerId": 3,
+  "chosenSeat": 12
+}'
+```
+
 Create a flight:
 ```bash
 curl -X POST localhost:8080/api/flights -H "Content-Type: application/json" -d '{
@@ -110,19 +158,10 @@ curl -X POST localhost:8080/api/flights -H "Content-Type: application/json" -d '
 Create a passenger:
 ```bash
 curl -X POST localhost:8080/api/passengers -H "Content-Type: application/json" -d '{
-  "firstName": "Jan",
-  "lastName": "Kowalski",
-  "email": "jan@example.com",
+  "firstName": "Maria",
+  "lastName": "Zielińska",
+  "email": "maria.zielinska@example.com",
   "phoneNumber": "123456789"
-}'
-```
-
-Book seat 12 on flight 1 for passenger 1:
-```bash
-curl -X POST localhost:8080/api/bookings -H "Content-Type: application/json" -d '{
-  "flightId": 1,
-  "passengerId": 1,
-  "chosenSeat": 12
 }'
 ```
 
@@ -145,6 +184,7 @@ Field formats:
 - **Passenger email and flight number must be unique.**
 - **A failed confirmation email does not cancel the booking.** The booking is the main value for the customer; the email error is logged instead.
 - **Seat number above the flight's capacity returns 409**, the same as other booking rule violations.
+- **The H2 console accepts remote connections** (`spring.h2.console.settings.web-allow-others=true`), so it can be opened from the browser when the app runs in Docker. This is meant for local development only. In production the console should be disabled, as it gives full access to the database.
 
 ## Running tests
 
